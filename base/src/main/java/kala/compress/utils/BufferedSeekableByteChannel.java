@@ -179,4 +179,9 @@ public class BufferedSeekableByteChannel implements SeekableByteChannel {
             throw new ClosedChannelException();
         }
     }
+
+    @Override
+    public String toString() {
+        return String.format("BufferedSeekableByteChannel{underlying=%s}", underlying);
+    }
 }
