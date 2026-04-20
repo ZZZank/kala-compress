@@ -20,6 +20,7 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
 import java.nio.channels.ClosedChannelException;
+import java.nio.channels.FileChannel;
 import java.nio.channels.NonWritableChannelException;
 import java.nio.channels.SeekableByteChannel;
 
@@ -33,6 +34,14 @@ import java.nio.channels.SeekableByteChannel;
 public final class BufferedDataInputSeekableChannel implements DataInputSeekableChannel {
     private final SeekableByteChannel channel;
     private final ByteBuffer readBuffer;
+    /// -2: not initialized
+    ///
+    /// -1: initialized, not [FileChannel]
+    ///
+    /// other: cached [FileChannel#size()]
+    ///
+    /// TODO: disable size caching via different init value?
+    private long cachedSize = -2;
 
     /// Creates a new instance with the given buffer size and byte order.
     public BufferedDataInputSeekableChannel(SeekableByteChannel channel, int bufferSize, ByteOrder byteOrder) {
@@ -128,7 +137,10 @@ public final class BufferedDataInputSeekableChannel implements DataInputSeekable
 
     @Override
     public long size() throws IOException {
-        return channel.size();
+        if (cachedSize == -2) {
+            cachedSize = this.channel instanceof FileChannel ? this.channel.size() : -1;
+        }
+        return cachedSize == -1 ? channel.size() : cachedSize;
     }
 
     @Override
